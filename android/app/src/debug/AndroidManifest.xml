@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- インターネット通信を許可 -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- 開発環境でHTTP通信を許可 -->
+    <application
+        android:usesCleartextTraffic="true" />
+
+</manifest>
