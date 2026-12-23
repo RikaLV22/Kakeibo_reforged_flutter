@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -12,12 +11,16 @@ class PersonalTransactionCalendar extends StatefulWidget {
     this.initialSelectedDate,
     this.onDateSelected,
     this.onTransactionTap,
+    this.compact = false,
   });
 
   final List<PersonalTransaction> transactions;
   final DateTime? initialSelectedDate;
   final ValueChanged<DateTime>? onDateSelected;
   final ValueChanged<PersonalTransaction>? onTransactionTap;
+
+  /// ダッシュボードなどで使用するコンパクト表示
+  final bool compact;
 
   @override
   State<PersonalTransactionCalendar> createState() =>
@@ -30,15 +33,7 @@ class _PersonalTransactionCalendarState
   static const Color _incomeColor = Color(0xFF31B985);
   static const Color _expenseColor = Color(0xFFE56557);
 
-  static const List<String> _weekdays = [
-    '月',
-    '火',
-    '水',
-    '木',
-    '金',
-    '土',
-    '日',
-  ];
+  static const List<String> _weekdays = ['月', '火', '水', '木', '金', '土', '日'];
 
   late DateTime _focusedMonth;
   late DateTime _selectedDate;
@@ -47,21 +42,15 @@ class _PersonalTransactionCalendarState
   void initState() {
     super.initState();
 
-    final initialDate =
-        _dateOnly(widget.initialSelectedDate ?? DateTime.now());
+    final initialDate = _dateOnly(widget.initialSelectedDate ?? DateTime.now());
 
     _selectedDate = initialDate;
 
-    _focusedMonth = DateTime(
-      initialDate.year,
-      initialDate.month,
-    );
+    _focusedMonth = DateTime(initialDate.year, initialDate.month);
   }
 
   @override
-  void didUpdateWidget(
-    covariant PersonalTransactionCalendar oldWidget,
-  ) {
+  void didUpdateWidget(covariant PersonalTransactionCalendar oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     if (widget.initialSelectedDate != oldWidget.initialSelectedDate &&
@@ -70,55 +59,34 @@ class _PersonalTransactionCalendarState
 
       _selectedDate = newDate;
 
-      _focusedMonth = DateTime(
-        newDate.year,
-        newDate.month,
-      );
+      _focusedMonth = DateTime(newDate.year, newDate.month);
     }
   }
 
   DateTime _dateOnly(DateTime date) {
-    return DateTime(
-      date.year,
-      date.month,
-      date.day,
-    );
+    return DateTime(date.year, date.month, date.day);
   }
 
   bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year &&
-        a.month == b.month &&
-        a.day == b.day;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
   // 月間カレンダーの日付一覧
   // 月曜日始まり
   List<DateTime> _buildCalendarDays() {
-    final firstDay = DateTime(
-      _focusedMonth.year,
-      _focusedMonth.month,
-      1,
-    );
+    final firstDay = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
 
-    final lastDay = DateTime(
-      _focusedMonth.year,
-      _focusedMonth.month + 1,
-      0,
-    );
+    final lastDay = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
 
     final leadingDays = firstDay.weekday - 1;
     final totalDays = leadingDays + lastDay.day;
     final weekCount = (totalDays / 7).ceil();
 
-    final startDate = firstDay.subtract(
-      Duration(days: leadingDays),
-    );
+    final startDate = firstDay.subtract(Duration(days: leadingDays));
 
     return List.generate(
       weekCount * 7,
-      (index) => startDate.add(
-        Duration(days: index),
-      ),
+      (index) => startDate.add(Duration(days: index)),
     );
   }
 
@@ -126,25 +94,17 @@ class _PersonalTransactionCalendarState
     return (_buildCalendarDays().length / 7).ceil();
   }
 
-  List<PersonalTransaction> _transactionsForDate(
-    DateTime date,
-  ) {
-    final result = widget.transactions.where(
-      (transaction) => _isSameDay(
-        transaction.date,
-        date,
-      ),
-    ).toList();
+  List<PersonalTransaction> _transactionsForDate(DateTime date) {
+    final result = widget.transactions
+        .where((transaction) => _isSameDay(transaction.date, date))
+        .toList();
 
-    result.sort(
-      (a, b) => b.id.compareTo(a.id),
-    );
+    result.sort((a, b) => b.id.compareTo(a.id));
 
     return result;
   }
 
   // 前月・翌月移動
-  // ここではモーダルを開かない
   void _changeMonth(int difference) {
     final nextMonth = DateTime(
       _focusedMonth.year,
@@ -152,11 +112,7 @@ class _PersonalTransactionCalendarState
       1,
     );
 
-    final lastDay = DateTime(
-      nextMonth.year,
-      nextMonth.month + 1,
-      0,
-    ).day;
+    final lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
 
     final newSelectedDate = DateTime(
       nextMonth.year,
@@ -171,17 +127,13 @@ class _PersonalTransactionCalendarState
   }
 
   // 今日へ移動
-  // ここでもモーダルを開かない
   void _selectToday() {
     final today = _dateOnly(DateTime.now());
 
     setState(() {
       _selectedDate = today;
 
-      _focusedMonth = DateTime(
-        today.year,
-        today.month,
-      );
+      _focusedMonth = DateTime(today.year, today.month);
     });
   }
 
@@ -190,10 +142,7 @@ class _PersonalTransactionCalendarState
     setState(() {
       _selectedDate = _dateOnly(date);
 
-      _focusedMonth = DateTime(
-        date.year,
-        date.month,
-      );
+      _focusedMonth = DateTime(date.year, date.month);
     });
 
     widget.onDateSelected?.call(_selectedDate);
@@ -234,10 +183,7 @@ class _PersonalTransactionCalendarState
     for (int end = digits.length; end > 0; end -= 3) {
       final start = math.max(0, end - 3);
 
-      groups.insert(
-        0,
-        digits.substring(start, end),
-      );
+      groups.insert(0, digits.substring(start, end));
     }
 
     return groups.join(',');
@@ -253,8 +199,7 @@ class _PersonalTransactionCalendarState
   Widget build(BuildContext context) {
     final calendarDays = _buildCalendarDays();
 
-    final selectedTransactions =
-        _transactionsForDate(_selectedDate);
+    final selectedTransactions = _transactionsForDate(_selectedDate);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -262,52 +207,81 @@ class _PersonalTransactionCalendarState
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(
-          color: Color(0xFFE9EDF5),
-        ),
+        side: const BorderSide(color: Color(0xFFE9EDF5)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(widget.compact ? 10 : 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             _buildTitle(),
 
-            const SizedBox(height: 18),
+            SizedBox(height: widget.compact ? 8 : 18),
 
             _buildMonthHeader(),
 
-            const SizedBox(height: 16),
+            SizedBox(height: widget.compact ? 6 : 16),
 
             _buildWeekdayHeader(),
 
-            const SizedBox(height: 8),
+            SizedBox(height: widget.compact ? 3 : 8),
 
             _buildCalendarGrid(calendarDays),
 
-            const SizedBox(height: 18),
+            SizedBox(height: widget.compact ? 8 : 18),
 
-            const Divider(
-              color: Color(0xFFE9EDF5),
-              height: 1,
-            ),
+            const Divider(color: Color(0xFFE9EDF5), height: 1),
 
-            const SizedBox(height: 16),
+            SizedBox(height: widget.compact ? 8 : 16),
 
             _buildSelectedDayHeader(),
 
-            const SizedBox(height: 12),
+            SizedBox(height: widget.compact ? 6 : 12),
 
-            _buildSelectedDayTransactions(
-              selectedTransactions,
-            ),
+            _buildSelectedDayTransactions(selectedTransactions),
           ],
         ),
       ),
     );
   }
 
+  // ============================================================
+  // タイトル
+  // ============================================================
+
   Widget _buildTitle() {
+    if (widget.compact) {
+      return Row(
+        children: [
+          const Icon(
+            Icons.calendar_month_outlined,
+            color: _primaryColor,
+            size: 18,
+          ),
+          const SizedBox(width: 7),
+          const Text(
+            'マイ家計簿',
+            style: TextStyle(
+              color: Color(0xFF244854),
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            'MY CALENDAR',
+            style: TextStyle(
+              color: _primaryColor.withValues(alpha: 0.8),
+              fontSize: 8,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.3,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -320,9 +294,7 @@ class _PersonalTransactionCalendarState
             letterSpacing: 2,
           ),
         ),
-
         const SizedBox(height: 5),
-
         const Text(
           'マイ家計簿',
           style: TextStyle(
@@ -331,19 +303,18 @@ class _PersonalTransactionCalendarState
             fontWeight: FontWeight.w900,
           ),
         ),
-
         const SizedBox(height: 4),
-
         Text(
           '日付を選択して取引を確認できます。',
-          style: TextStyle(
-            color: Colors.blueGrey.shade400,
-            fontSize: 11,
-          ),
+          style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 11),
         ),
       ],
     );
   }
+
+  // ============================================================
+  // 月表示
+  // ============================================================
 
   Widget _buildMonthHeader() {
     return Row(
@@ -352,10 +323,14 @@ class _PersonalTransactionCalendarState
           onPressed: () => _changeMonth(-1),
           tooltip: '前の月',
           visualDensity: VisualDensity.compact,
-          icon: const Icon(
+          padding: widget.compact ? EdgeInsets.zero : null,
+          constraints: widget.compact
+              ? const BoxConstraints(minWidth: 30, minHeight: 30)
+              : null,
+          icon: Icon(
             Icons.chevron_left,
-            size: 25,
-            color: Color(0xFF607B85),
+            size: widget.compact ? 21 : 25,
+            color: const Color(0xFF607B85),
           ),
         ),
 
@@ -363,9 +338,9 @@ class _PersonalTransactionCalendarState
           child: Center(
             child: Text(
               '${_focusedMonth.year}年${_focusedMonth.month}月',
-              style: const TextStyle(
-                color: Color(0xFF244854),
-                fontSize: 17,
+              style: TextStyle(
+                color: const Color(0xFF244854),
+                fontSize: widget.compact ? 13 : 17,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -376,17 +351,17 @@ class _PersonalTransactionCalendarState
           onPressed: _selectToday,
           style: TextButton.styleFrom(
             foregroundColor: _primaryColor,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 9,
-              vertical: 5,
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 6 : 9,
+              vertical: widget.compact ? 3 : 5,
             ),
             minimumSize: Size.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          child: const Text(
+          child: Text(
             '今日',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: widget.compact ? 10 : 11,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -396,59 +371,65 @@ class _PersonalTransactionCalendarState
           onPressed: () => _changeMonth(1),
           tooltip: '次の月',
           visualDensity: VisualDensity.compact,
-          icon: const Icon(
+          padding: widget.compact ? EdgeInsets.zero : null,
+          constraints: widget.compact
+              ? const BoxConstraints(minWidth: 30, minHeight: 30)
+              : null,
+          icon: Icon(
             Icons.chevron_right,
-            size: 25,
-            color: Color(0xFF607B85),
+            size: widget.compact ? 21 : 25,
+            color: const Color(0xFF607B85),
           ),
         ),
       ],
     );
   }
 
+  // ============================================================
+  // 曜日ヘッダー
+  // ============================================================
+
   Widget _buildWeekdayHeader() {
     return Row(
-      children: List.generate(
-        7,
-        (index) {
-          final color = index == 5
-              ? const Color(0xFF4386C6)
-              : index == 6
-                  ? _expenseColor
-                  : const Color(0xFF82949C);
+      children: List.generate(7, (index) {
+        final color = index == 5
+            ? const Color(0xFF4386C6)
+            : index == 6
+            ? _expenseColor
+            : const Color(0xFF82949C);
 
-          return Expanded(
-            child: Center(
-              child: Text(
-                _weekdays[index],
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                ),
+        return Expanded(
+          child: Center(
+            child: Text(
+              _weekdays[index],
+              style: TextStyle(
+                color: color,
+                fontSize: widget.compact ? 9 : 11,
+                fontWeight: FontWeight.w900,
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }),
     );
   }
 
-  Widget _buildCalendarGrid(
-    List<DateTime> calendarDays,
-  ) {
+  // ============================================================
+  // カレンダーグリッド
+  // ============================================================
+
+  Widget _buildCalendarGrid(List<DateTime> calendarDays) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final cellWidth = constraints.maxWidth / 7;
 
-        final cellHeight = math.max(
-          66.0,
-          cellWidth * 1.38,
-        );
+        final cellHeight = widget.compact
+            ? math.max(34.0, cellWidth * 0.82)
+            : math.max(66.0, cellWidth * 1.38);
 
-        final gridHeight =
-            cellHeight * _weekCount +
-            4.0 * (_weekCount - 1);
+        final spacing = widget.compact ? 2.0 : 4.0;
+
+        final gridHeight = cellHeight * _weekCount + spacing * (_weekCount - 1);
 
         return SizedBox(
           height: gridHeight,
@@ -456,11 +437,10 @@ class _PersonalTransactionCalendarState
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: calendarDays.length,
-            gridDelegate:
-                SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              crossAxisSpacing: 4,
-              mainAxisSpacing: 4,
+              crossAxisSpacing: spacing,
+              mainAxisSpacing: spacing,
               mainAxisExtent: cellHeight,
             ),
             itemBuilder: (context, index) {
@@ -474,20 +454,17 @@ class _PersonalTransactionCalendarState
     );
   }
 
+  // ============================================================
+  // 日付セル
+  // ============================================================
+
   Widget _buildDayCell(DateTime date) {
     final isCurrentMonth =
-        date.month == _focusedMonth.month &&
-        date.year == _focusedMonth.year;
+        date.month == _focusedMonth.month && date.year == _focusedMonth.year;
 
-    final isSelected = _isSameDay(
-      date,
-      _selectedDate,
-    );
+    final isSelected = _isSameDay(date, _selectedDate);
 
-    final isToday = _isSameDay(
-      date,
-      DateTime.now(),
-    );
+    final isToday = _isSameDay(date, DateTime.now());
 
     final dayTransactions = _transactionsForDate(date);
 
@@ -501,6 +478,8 @@ class _PersonalTransactionCalendarState
       dayTextColor = const Color(0xFF4386C6);
     }
 
+    final visibleEventCount = widget.compact ? 1 : 2;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -513,65 +492,56 @@ class _PersonalTransactionCalendarState
                 : const Color(0xFFFBFDFE),
             borderRadius: BorderRadius.circular(9),
             border: Border.all(
-              color: isSelected
-                  ? _primaryColor
-                  : const Color(0xFFE9EFF2),
+              color: isSelected ? _primaryColor : const Color(0xFFE9EFF2),
               width: isSelected ? 1.4 : 0.7,
             ),
           ),
-          padding: const EdgeInsets.all(3),
+          padding: EdgeInsets.all(widget.compact ? 2 : 3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Center(
                 child: Container(
-                  width: 20,
-                  height: 20,
+                  width: widget.compact ? 18 : 20,
+                  height: widget.compact ? 18 : 20,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? _primaryColor
-                        : Colors.transparent,
+                    color: isSelected ? _primaryColor : Colors.transparent,
                     shape: BoxShape.circle,
                     border: isToday && !isSelected
-                        ? Border.all(
-                            color: _primaryColor,
-                            width: 1,
-                          )
+                        ? Border.all(color: _primaryColor, width: 1)
                         : null,
                   ),
                   child: Text(
                     '${date.day}',
                     style: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : dayTextColor,
-                      fontSize: 10,
+                      color: isSelected ? Colors.white : dayTextColor,
+                      fontSize: widget.compact ? 9 : 10,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ),
 
-              const SizedBox(height: 3),
+              SizedBox(height: widget.compact ? 1 : 3),
 
               ...dayTransactions
-                  .take(2)
+                  .take(visibleEventCount)
                   .map(_buildCalendarEvent),
 
-              if (dayTransactions.length > 2)
+              if (dayTransactions.length > visibleEventCount)
                 Padding(
-                  padding: const EdgeInsets.only(
+                  padding: EdgeInsets.only(
                     left: 2,
-                    top: 1,
+                    top: widget.compact ? 0 : 1,
                   ),
                   child: Text(
-                    '+${dayTransactions.length - 2}件',
+                    '+${dayTransactions.length - visibleEventCount}',
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: const TextStyle(
-                      color: Color(0xFF82949C),
-                      fontSize: 8,
+                    style: TextStyle(
+                      color: const Color(0xFF82949C),
+                      fontSize: widget.compact ? 7 : 8,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -583,16 +553,14 @@ class _PersonalTransactionCalendarState
     );
   }
 
-  Widget _buildCalendarEvent(
-    PersonalTransaction transaction,
-  ) {
-    final color = transaction.isIncome
-        ? _incomeColor
-        : _expenseColor;
+  // ============================================================
+  // カレンダー内の取引イベント
+  // ============================================================
 
-    final amount = _formatCompactAmount(
-      transaction.amount,
-    );
+  Widget _buildCalendarEvent(PersonalTransaction transaction) {
+    final color = transaction.isIncome ? _incomeColor : _expenseColor;
+
+    final amount = _formatCompactAmount(transaction.amount);
 
     final sign = transaction.isIncome ? '+' : '-';
 
@@ -601,22 +569,15 @@ class _PersonalTransactionCalendarState
           ? null
           : () => widget.onTransactionTap!(transaction),
       child: Container(
-        height: 13,
-        margin: const EdgeInsets.only(bottom: 2),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 2,
-        ),
+        height: widget.compact ? 9 : 13,
+        margin: EdgeInsets.only(bottom: widget.compact ? 1 : 2),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
           color: transaction.isIncome
               ? const Color(0xFFEFFBF6)
               : const Color(0xFFFFF2F0),
           borderRadius: BorderRadius.circular(3),
-          border: Border(
-            left: BorderSide(
-              color: color,
-              width: 2,
-            ),
-          ),
+          border: Border(left: BorderSide(color: color, width: 2)),
         ),
         child: Align(
           alignment: Alignment.centerLeft,
@@ -627,7 +588,7 @@ class _PersonalTransactionCalendarState
             overflow: TextOverflow.clip,
             style: TextStyle(
               color: color,
-              fontSize: 8,
+              fontSize: widget.compact ? 6.5 : 8,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -636,12 +597,16 @@ class _PersonalTransactionCalendarState
     );
   }
 
+  // ============================================================
+  // 選択日のヘッダー
+  // ============================================================
+
   Widget _buildSelectedDayHeader() {
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.event_note_outlined,
-          size: 17,
+          size: widget.compact ? 15 : 17,
           color: _primaryColor,
         ),
 
@@ -650,9 +615,9 @@ class _PersonalTransactionCalendarState
         Expanded(
           child: Text(
             _formatSelectedDate(_selectedDate),
-            style: const TextStyle(
-              color: Color(0xFF244854),
-              fontSize: 13,
+            style: TextStyle(
+              color: const Color(0xFF244854),
+              fontSize: widget.compact ? 11 : 13,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -660,9 +625,9 @@ class _PersonalTransactionCalendarState
 
         Text(
           '${_transactionsForDate(_selectedDate).length}件',
-          style: const TextStyle(
-            color: Color(0xFF91A5AD),
-            fontSize: 10,
+          style: TextStyle(
+            color: const Color(0xFF91A5AD),
+            fontSize: widget.compact ? 9 : 10,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -670,58 +635,89 @@ class _PersonalTransactionCalendarState
     );
   }
 
-  Widget _buildSelectedDayTransactions(
-    List<PersonalTransaction> transactions,
-  ) {
+  // ============================================================
+  // 選択日の取引一覧
+  // ============================================================
+
+  Widget _buildSelectedDayTransactions(List<PersonalTransaction> transactions) {
     if (transactions.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          vertical: 22,
+        padding: EdgeInsets.symmetric(
+          vertical: widget.compact ? 9 : 22,
           horizontal: 12,
         ),
         decoration: BoxDecoration(
           color: const Color(0xFFF8FBFC),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Column(
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 25,
-              color: Colors.blueGrey.shade200,
-            ),
-
-            const SizedBox(height: 7),
-
-            Text(
-              'この日の取引はありません',
-              style: TextStyle(
-                color: Colors.blueGrey.shade400,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+        child: widget.compact
+            ? Center(
+                child: Text(
+                  'この日の取引はありません',
+                  style: TextStyle(
+                    color: Colors.blueGrey.shade400,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            : Column(
+                children: [
+                  Icon(
+                    Icons.receipt_long_outlined,
+                    size: 25,
+                    color: Colors.blueGrey.shade200,
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    'この日の取引はありません',
+                    style: TextStyle(
+                      color: Colors.blueGrey.shade400,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       );
     }
 
+    final visibleTransactions = widget.compact
+        ? transactions.take(2).toList()
+        : transactions;
+
     return Column(
-      children: transactions
-          .map(_buildSelectedDayTransaction)
-          .toList(),
+      children: [
+        ...visibleTransactions.map(_buildSelectedDayTransaction),
+
+        if (widget.compact && transactions.length > 2)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'ほか ${transactions.length - 2} 件',
+                style: const TextStyle(
+                  color: Color(0xFF82949C),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _buildSelectedDayTransaction(
-    PersonalTransaction transaction,
-  ) {
+  // ============================================================
+  // 選択日の取引行
+  // ============================================================
+
+  Widget _buildSelectedDayTransaction(PersonalTransaction transaction) {
     final isIncome = transaction.isIncome;
 
-    final color = isIncome
-        ? _incomeColor
-        : _expenseColor;
+    final color = isIncome ? _incomeColor : _expenseColor;
 
     final backgroundColor = isIncome
         ? const Color(0xFFEFFBF6)
@@ -729,17 +725,14 @@ class _PersonalTransactionCalendarState
 
     final sign = isIncome ? '+' : '-';
 
-    final paymentMethod =
-        transaction.paymentMethod ?? '';
+    final paymentMethod = transaction.paymentMethod ?? '';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
         color: const Color(0xFFFBFDFE),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFE9EFF2),
-        ),
+        border: Border.all(color: const Color(0xFFE9EFF2)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -749,16 +742,16 @@ class _PersonalTransactionCalendarState
               : () => widget.onTransactionTap!(transaction),
           borderRadius: BorderRadius.circular(10),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 11,
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 8 : 12,
+              vertical: widget.compact ? 6 : 11,
             ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.compact ? 6 : 8,
+                    vertical: widget.compact ? 3 : 5,
                   ),
                   decoration: BoxDecoration(
                     color: backgroundColor,
@@ -768,31 +761,31 @@ class _PersonalTransactionCalendarState
                     isIncome ? '収入' : '支出',
                     style: TextStyle(
                       color: color,
-                      fontSize: 10,
+                      fontSize: widget.compact ? 9 : 10,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
 
-                const SizedBox(width: 10),
+                const SizedBox(width: 9),
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         transaction.categoryLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF345461),
-                          fontSize: 12,
+                        style: TextStyle(
+                          color: const Color(0xFF345461),
+                          fontSize: widget.compact ? 10 : 12,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
 
-                      if (paymentMethod.isNotEmpty &&
+                      if (!widget.compact &&
+                          paymentMethod.isNotEmpty &&
                           paymentMethod != '-')
                         Padding(
                           padding: const EdgeInsets.only(top: 3),
@@ -808,26 +801,23 @@ class _PersonalTransactionCalendarState
                   ),
                 ),
 
-                const SizedBox(width: 6),
+                const SizedBox(width: 5),
 
                 Text(
                   '$sign${_formatAmount(transaction.amount)}円',
                   style: TextStyle(
                     color: color,
-                    fontSize: 12,
+                    fontSize: widget.compact ? 10 : 12,
                     fontWeight: FontWeight.w900,
-                    fontFeatures: const [
-                      FontFeature.tabularFigures(),
-                    ],
                   ),
                 ),
 
                 if (widget.onTransactionTap != null)
                   const Padding(
-                    padding: EdgeInsets.only(left: 4),
+                    padding: EdgeInsets.only(left: 3),
                     child: Icon(
                       Icons.chevron_right,
-                      size: 17,
+                      size: 15,
                       color: Color(0xFFB0C0C5),
                     ),
                   ),

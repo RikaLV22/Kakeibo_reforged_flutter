@@ -42,7 +42,7 @@ class PersonalTransactionDialog extends StatefulWidget {
 
   final Future<void> Function() onDelete;
 
-  final VoidCallback? onOpenAccount;
+  final Future<List<PersonalAccount>?> Function()? onOpenAccount;
 
   @override
   State<PersonalTransactionDialog> createState() =>
@@ -87,6 +87,8 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
 
   String? _errorMessage;
 
+  late List<PersonalAccount> _accounts;
+
   bool get _isIncome => _transactionType == 'income';
 
   bool get _isExpense => _transactionType == 'expense';
@@ -97,6 +99,7 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
   void initState() {
     super.initState();
 
+    _accounts = List<PersonalAccount>.of(widget.accounts);
     _date = _dateOnly(widget.selectedDate);
 
     if (_transaction == null) {
@@ -164,7 +167,7 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
       return '未設定';
     }
 
-    for (final account in widget.accounts) {
+    for (final account in _accounts) {
       if (account.id == accountId) {
         return account.displayName;
       }
@@ -208,8 +211,8 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
 
       if (source == 'cash') {
         _selectedAccountId = null;
-      } else if (_selectedAccountId == null && widget.accounts.isNotEmpty) {
-        _selectedAccountId = widget.accounts.first.id;
+      } else if (_selectedAccountId == null && _accounts.isNotEmpty) {
+        _selectedAccountId = _accounts.first.id;
       }
     });
   }
@@ -223,8 +226,8 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
 
       if (method != '引き落とし') {
         _selectedAccountId = null;
-      } else if (_selectedAccountId == null && widget.accounts.isNotEmpty) {
-        _selectedAccountId = widget.accounts.first.id;
+      } else if (_selectedAccountId == null && _accounts.isNotEmpty) {
+        _selectedAccountId = _accounts.first.id;
       }
     });
   }
@@ -808,8 +811,47 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
     );
   }
 
+  Future<void> _handleOpenAccount() async {
+    final callback = widget.onOpenAccount;
+    if (callback == null || _isSaving) return;
+
+    final existingIds = _accounts.map((account) => account.id).toSet();
+
+    try {
+      final updatedAccounts = await callback();
+      if (!mounted || updatedAccounts == null) return;
+
+      PersonalAccount? newlyAddedAccount;
+
+      for (final account in updatedAccounts) {
+        if (!existingIds.contains(account.id)) {
+          newlyAddedAccount = account;
+          break;
+        }
+      }
+
+      setState(() {
+        _accounts = List<PersonalAccount>.of(updatedAccounts);
+
+        if (newlyAddedAccount != null) {
+          _selectedAccountId = newlyAddedAccount.id;
+        } else if (_selectedAccountId == null && _accounts.isNotEmpty) {
+          _selectedAccountId = _accounts.first.id;
+        }
+
+        _errorMessage = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = '口座一覧を更新できませんでした。\\n$error';
+      });
+    }
+  }
+
   Widget _buildAccountField() {
-    final availableIds = widget.accounts.map((account) => account.id).toSet();
+    final availableIds = _accounts.map((account) => account.id).toSet();
 
     final selectedId = availableIds.contains(_selectedAccountId)
         ? _selectedAccountId
@@ -823,9 +865,9 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
           initialValue: selectedId,
           isExpanded: true,
           decoration: _inputDecoration(
-            hint: widget.accounts.isEmpty ? '登録済みの口座がありません' : '口座を選択してください',
+            hint: _accounts.isEmpty ? '登録済みの口座がありません' : '口座を選択してください',
           ),
-          items: widget.accounts.map((account) {
+          items: _accounts.map((account) {
             return DropdownMenuItem<int>(
               value: account.id,
               child: Text(
@@ -835,7 +877,7 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
               ),
             );
           }).toList(),
-          onChanged: _isSaving || widget.accounts.isEmpty
+          onChanged: _isSaving || _accounts.isEmpty
               ? null
               : (value) {
                   setState(() {
@@ -849,7 +891,11 @@ class _PersonalTransactionDialogState extends State<PersonalTransactionDialog> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: _isSaving ? null : widget.onOpenAccount,
+              onPressed: _isSaving
+                  ? null
+                  : () async {
+                      await _handleOpenAccount();
+                    },
               icon: const Icon(Icons.add, size: 17),
               label: const Text('口座登録'),
             ),
